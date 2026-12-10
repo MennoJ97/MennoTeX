@@ -5,7 +5,7 @@ description: Where MennoTeX stands, how to get a working setup again, decisions 
 tags: [handoff, next-steps, roadmap]
 status: stable
 stale_after: 2026-11-08T00:00:00Z
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T16:10:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T16:40:00Z }
 verified:
   - { by: process:cargo-test, at: 2026-12-10T16:00:00Z }
   - { by: process:tests/run_documents.sh, at: 2026-10-07T23:20:00Z }
@@ -39,8 +39,9 @@ verified:
   files"), and after the lone `l3kernel` upgrade `markdown` r80441 failed against it
   ("The key 'table' does not accept addition of values"); fixed there by hand with
   `mtx repair` and `mtx update`. 104 `cargo test` tests; the test repository was regenerated (new package `fmt-x`, new test key); checked
-  end to end in a scratch root against mtx `85487e7df`. The real installation still runs
-  `85487e7df`.
+  end to end in a scratch root against mtx `85487e7df`. The real installation runs
+  `19f724d1d` since 2026-12-10 (`mtx --root ~/Library/MennoTeX/2026 repair` from the
+  checkout's build, run by the user; `mtx doctor` clean, programs still `9c5675bd`).
 - **GitHub releases:** only `mennotex-2026-50cd1119c` (Latest) and `mennotex-2026-675989434`
   (rollback) remain; older ones were deleted with their tags kept (the user, 2026-10-08).
 - **Previous release (2026-10-08):** `mennotex-2026-675989434` (run 37794123819,
