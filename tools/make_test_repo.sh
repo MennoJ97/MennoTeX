@@ -2,7 +2,8 @@
 # Generate crates/mtx-core/testdata/tlnet: a tiny fake TeX Live repository
 # (plus tlnet-next and historic/, for release transitions, and tlnet-synced,
 # the same release one revision later with bar changed, for mirror syncs,
-# and bar, baz and the kernel package latex at a newer revision)
+# and bar, baz and the kernel package latex at a newer revision; fmt-x
+# defines a format triggered by baz, as latex-bin's pdflatex is by l3kernel)
 # signed with a throw-away test key that has TeX Live's key structure
 # (certification-only primary key + signing subkey). Dev-time only; needs
 # gpg. The output is committed so tests run offline and without gpg.
@@ -45,6 +46,7 @@ make_pkg fonts-x 1 texmf-dist/fonts/tfm/public/x/x10.tfm
 make_pkg baz 1 texmf-dist/tex/latex/baz/baz.sty
 # stands in for the LaTeX kernel (install.rs KERNEL)
 make_pkg latex 1 texmf-dist/tex/latex/base/latex.ltx
+make_pkg fmt-x 1 texmf-dist/tex/latex/fmt-x/x.ini
 
 src=$out  # where write_repo and entry take the archives from
 newer=""   # packages at revision 8 instead of 7
@@ -56,6 +58,7 @@ entry() { # name reloc depends... ; prints a tlpdb record
   [ $rev = 7 ] && echo "catalogue-version 1.0" || echo "catalogue-version 1.1"
   [ "$reloc" = 1 ] && echo "relocated 1"
   for d in "$@"; do echo "depend $d"; done
+  case $name in fmt-x) echo "execute AddFormat name=x engine=pdftex patterns=- fmttriggers=baz";; esac
   echo "containersize $(stat -f %z "$a")"
   echo "containerchecksum $(shasum -a 512 "$a" | cut -d' ' -f1)"
   doc="$src/archive/$name.doc.tar.xz"
@@ -79,6 +82,7 @@ write_repo() {
     printf 'depend frozen/%s\ndepend release/%s\ndepend revision/%s\n\n' "$4" "$2" "$3"
     entry bar 1
     entry baz 1
+    entry fmt-x 1
     entry fonts-x 1
     entry foo 1 bar
     entry latex 1

@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-10
+* **Update**: Installs with nothing to regenerate skipped the format stamp check, so a deferred `l3kernel` upgrade alone kept `pdflatex.fmt` built against the old revision and every pdfLaTeX run stopped in `expl3.sty` ("Mismatched LaTeX support files detected", seen in the real installation); such installs now delete stale formats too. Test package `fmt-x` in the test repository (regenerated, new test key), test `upgrading_only_a_trigger_invalidates_its_format`, checked end to end in a scratch root ([decision 0016](/decisions/0016-format-stamps.md), [mtx-core](/architecture/mtx-core.md), [handoff](/project/handoff.md)).
+* **Update**: The same deferred upgrade raised `l3kernel` to r81457 while `markdown` stayed at r80441, whose keys then failed ("The key 'table' does not accept addition of values"); `mtx update` of the 22 outdated packages fixed it. Still open ([handoff](/project/handoff.md)).
+
 ## 2026-10-09
 * **Update**: The real installation updated to mtx `85487e7df` with `mtx repair` from the checkout's build, at the user's request; `mtx doctor` clean ([handoff](/project/handoff.md)).
 * **Update**: `mtx.log` lines from concurrent processes interleaved mid-line (`17915416941791541694 [ [8930789306] ] …`, seen when two pdfLaTeX runs installed the same package): `writeln!` on an unbuffered `File` issues one `write` per piece. Each line is now a single `write` ([mtx-core](/architecture/mtx-core.md)).

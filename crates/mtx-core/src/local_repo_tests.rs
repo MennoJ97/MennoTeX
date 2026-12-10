@@ -609,6 +609,31 @@ fn ctan_overlay_until_tlnet_catches_up() {
     assert!(root.texmf_dist().join("tex/latex/baz/baz.sty").exists(), "TeX Live's version is still there");
 }
 
+/// Upgrading only a format's trigger package (as a deferred l3kernel
+/// upgrade does for pdflatex) regenerates no configuration, yet the format
+/// built against the old revision must go (decision 0016). Kept, it made
+/// every compile fail with expl3's "Mismatched LaTeX support files".
+#[test]
+fn upgrading_only_a_trigger_invalidates_its_format() {
+    let (_d, root, mut ctx) = setup(&testdata_repo());
+    ctx.refresh(true).unwrap();
+    install::install(&mut ctx, &["fmt-x", "baz"], Reason::Explicit).unwrap();
+    let tlpdb = ctx.tlpdb().unwrap();
+    let f = tlpdb.get("fmt-x").unwrap().executes_of("AddFormat").find_map(crate::configfiles::parse_add_format).unwrap();
+    // A format as mktexfmt leaves it: built against baz r7, with its stamp.
+    let fmt = root.texmf_var().join("web2c/pdftex/x.fmt");
+    fs::create_dir_all(fmt.parent().unwrap()).unwrap();
+    fs::write(&fmt, b"format").unwrap();
+    fs::write(crate::formats::stamp_path(&fmt), crate::formats::stamp(&root, &f, &ctx.db.installed().unwrap())).unwrap();
+
+    crate::config::set(&mut ctx, "repository", &format!("file://{}", synced_repo().display())).unwrap();
+    ctx.refresh(true).unwrap();
+    let r = install::install(&mut ctx, &["baz"], Reason::Upgrade).unwrap();
+    assert_eq!(r.installed, [("baz".to_string(), 8)], "baz alone, so nothing is regenerated");
+    assert!(!fmt.exists(), "format built against baz r7 kept after the upgrade to r8");
+    assert!(!crate::formats::stamp_path(&fmt).exists());
+}
+
 /// Unsafe or useless archives are refused without placing anything; so is
 /// a package CTAN has no TDS archive of.
 #[test]

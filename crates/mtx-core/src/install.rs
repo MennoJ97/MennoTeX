@@ -411,6 +411,10 @@ fn install_once(ctx: &mut Ctx, tlpdb: &Tlpdb, roots: &[&str], reason: Reason) ->
     crash_point("listed");
     if regen.any() {
         apply_regen(ctx, tlpdb, regen)?;
+    } else {
+        // A format's trigger (l3kernel, latex) writes no configuration,
+        // but its upgrade still outdates the formats built against it.
+        invalidate_installed_formats(ctx, tlpdb)?;
     }
     crash_point("regenerated");
     // A binary package replaced its shims with real programs.
