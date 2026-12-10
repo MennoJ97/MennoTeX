@@ -68,7 +68,10 @@ const DEFERRED: &str = "deferred_upgrades";
 /// - the [`KERNEL`] packages, when outdated and a package installed now is
 ///   newer than the installed kernel (it may have been written for the
 ///   newer one);
-/// - `deferred` packages still outdated (outside a compile).
+/// - `deferred` packages still outdated (outside a compile);
+/// - every outdated package of `installed`, when a [`KERNEL`] package is
+///   upgraded (outside a compile): TeX Live is one snapshot, and few
+///   packages declare a `depend` on the kernel they were written for.
 ///
 /// During a compile only the first go into `now`: the running TeX may
 /// already have read the old files of an installed package (and has the
@@ -81,6 +84,7 @@ pub fn plan_upgrades(
     interrupted: &dyn Fn(&str) -> bool,
     during_compile: bool,
     deferred: &[String],
+    installed: &[String],
 ) -> Result<(Vec<String>, Vec<String>)> {
     let want = |n: &str| tlpdb.get(n).map_or(0, |p| p.revision);
     let outdated = |n: &str| rev_of(n).is_some_and(|r| r < want(n));
@@ -99,6 +103,15 @@ pub fn plan_upgrades(
         return Ok((now, upgrades));
     }
     upgrades.extend(deferred.iter().filter(|n| outdated(n) && !closure.contains(n)).cloned());
+    // A newer kernel under older packages breaks them (markdown r80441 on
+    // l3kernel r81457), so the whole tree moves with it.
+    if upgrades.iter().any(|u| KERNEL.contains(&u.as_str())) {
+        for n in installed.iter().filter(|n| outdated(n) && !interrupted(n)) {
+            if !upgrades.contains(n) {
+                upgrades.push(n.clone());
+            }
+        }
+    }
     // What the upgrades depend on, if missing or outdated as well.
     if !upgrades.is_empty() {
         for n in tlpdb.closure(upgrades.iter().map(String::as_str))? {
@@ -292,6 +305,7 @@ fn install_once(ctx: &mut Ctx, tlpdb: &Tlpdb, roots: &[&str], reason: Reason) ->
         &|n| journal_dir.join(n).exists(),
         ctx.during_compile,
         &deferred(ctx)?,
+        &installed_now.keys().cloned().collect::<Vec<_>>(),
     )?;
     let waiting = deferred(ctx)?;
     let new_later: Vec<String> = later.into_iter().filter(|n| !waiting.contains(n)).collect();

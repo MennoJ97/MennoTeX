@@ -452,6 +452,22 @@ fn install_upgrades_dependencies_and_the_kernel() {
     assert!(install::deferred(&ctx).unwrap().is_empty());
 }
 
+/// A kernel upgrade takes every outdated installed package along, also
+/// those nothing in the transaction depends on: TeX Live is released as one
+/// snapshot, and few packages declare a `depend` on the kernel (markdown
+/// r80441 has none, yet failed against l3kernel r81457 with "The key 'table'
+/// does not accept addition of values").
+#[test]
+fn kernel_upgrade_takes_every_outdated_package_along() {
+    let (_d, _root, mut ctx) = outdated_root();
+    // baz (r8) is newer than the kernel; bar is outdated and unrelated to baz.
+    let r = install::install(&mut ctx, &["baz"], Reason::Explicit).unwrap();
+    let mut got: Vec<&str> = r.installed.iter().map(|(n, _)| n.as_str()).collect();
+    got.sort();
+    assert_eq!(got, ["bar", "baz", "latex"]);
+    assert_eq!(revision(&ctx, "bar"), Some(8), "left behind the new kernel");
+}
+
 /// `prefetch_depth`: by default prefetch follows `\RequirePackage` into the
 /// installed foo.sty (baz); with `document` only what the document names.
 #[test]

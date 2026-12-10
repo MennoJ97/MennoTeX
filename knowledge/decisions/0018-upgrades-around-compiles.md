@@ -1,12 +1,12 @@
 ---
 type: Decision
 title: Upgrading dependencies and the kernel, but not during a compile
-description: Installs outside a compile upgrade outdated packages in the new package's dependency closure, plus the LaTeX kernel when the new package is newer than it (PLAN.md §4.3); installs during a compile only add missing packages and defer upgrades, which mtx prefetch does before the next latexmk build and mtx update does anyway.
+description: Installs outside a compile upgrade outdated packages in the new package's dependency closure, plus the LaTeX kernel when the new package is newer than it (PLAN.md §4.3), and every outdated installed package whenever the kernel is upgraded; installs during a compile only add missing packages and defer upgrades, which mtx prefetch does before the next latexmk build and mtx update does anyway.
 tags: [decision, installer, upgrades, kernel, prefetch]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-10-08T18:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T16:10:00Z }
 verified:
-  - { by: process:cargo-test, at: 2026-10-08T18:20:00Z }
+  - { by: process:cargo-test, at: 2026-12-10T16:00:00Z }
 ---
 
 # Context
@@ -37,6 +37,10 @@ during a compile (`mtx ensure`), and never the kernel. Facts that shaped the cha
   interrupted installs always; the outdated packages of the closure; the
   [`KERNEL`](/architecture/mtx-core.md) packages (`latex`, `l3kernel`, `firstaid`) when
   outdated and a package installed now has a newer revision than the installed kernel.
+- When a transaction upgrades a `KERNEL` package (through the closure, the rule above or
+  a deferred upgrade), every outdated installed package is upgraded with it, as
+  `mtx update` would: TeX Live is released as one snapshot, and few packages declare a
+  `depend` on the kernel they were written for (added 2026-12-10).
 - During a compile (`Ctx::during_compile`, set by the `mtx ensure` entry points) only
   missing packages are installed. The upgrades are logged once and kept in the database
   (`deferred_upgrades`).
@@ -59,3 +63,12 @@ during a compile (`mtx ensure`), and never the kernel. Facts that shaped the cha
   compiled without touching the kernel; `mtx prefetch` then upgraded `l3kernel` and
   `latex`. Tests: `compile_defers_upgrades_until_prefetch`,
   `install_upgrades_dependencies_and_the_kernel`.
+- Until 2026-12-10 a kernel upgrade moved only the kernel. In the real installation a
+  deferred upgrade raised `l3kernel` to r81457 while `markdown` stayed at r80441 (no
+  `depend` on the kernel), and `markdown.sty` then failed with "The key 'table' does not
+  accept addition of values"; 21 other packages were also behind. Now the kernel takes
+  them along. A kernel upgrade can therefore be large (that `mtx update` was 22 packages,
+  87 MiB, most of it `biber`), and when it was deferred it lands in the `mtx prefetch`
+  before a latexmk build. Test `kernel_upgrade_takes_every_outdated_package_along`;
+  checked end to end in a scratch root (`l3kernel` and `etoolbox` marked outdated:
+  installing `xkeyval` upgraded both, mtx `85487e7df` only `l3kernel`).

@@ -5,9 +5,9 @@ description: Where MennoTeX stands, how to get a working setup again, decisions 
 tags: [handoff, next-steps, roadmap]
 status: stable
 stale_after: 2026-11-08T00:00:00Z
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T15:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T16:10:00Z }
 verified:
-  - { by: process:cargo-test, at: 2026-12-10T15:20:00Z }
+  - { by: process:cargo-test, at: 2026-12-10T16:00:00Z }
   - { by: process:tests/run_documents.sh, at: 2026-10-07T23:20:00Z }
 ---
 
@@ -30,21 +30,17 @@ verified:
   two simultaneous pdfLaTeX runs on a scratch root. The real installation runs it since
   2026-10-09 (`mtx repair` from the `85487e7df` build at the user's request; `mtx doctor`
   clean, programs still `9c5675bd`).
-- **Also waiting for a release (2026-12-10, mtx only, uncommitted at the end of the
-  session):** an install or removal with nothing to regenerate now deletes stale formats
-  ([decision 0016](/decisions/0016-format-stamps.md)). Before, a deferred `l3kernel`
+- **Also waiting for a release (2026-12-10, mtx only, committed and pushed):** an
+  install or removal with nothing to regenerate now deletes stale formats
+  ([decision 0016](/decisions/0016-format-stamps.md)), and a kernel upgrade takes every
+  outdated installed package along ([decision 0018](/decisions/0018-upgrades-around-compiles.md)). Before, a deferred `l3kernel`
   upgrade alone kept `pdflatex.fmt` built against the old revision, and the real
   installation then failed every pdfLaTeX run in `expl3.sty` ("Mismatched LaTeX support
-  files"); fixed there by hand with `mtx repair` and `mtx update`. 103 `cargo test`
-  tests; the test repository was regenerated (new package `fmt-x`, new test key); checked
+  files"), and after the lone `l3kernel` upgrade `markdown` r80441 failed against it
+  ("The key 'table' does not accept addition of values"); fixed there by hand with
+  `mtx repair` and `mtx update`. 104 `cargo test` tests; the test repository was regenerated (new package `fmt-x`, new test key); checked
   end to end in a scratch root against mtx `85487e7df`. The real installation still runs
   `85487e7df`.
-- **Open (2026-12-10): version skew after a lone kernel upgrade.** The same deferred
-  upgrade raised `l3kernel` to r81457 but left `markdown` at r80441 (and 21 other
-  packages behind), and `markdown`'s keys then failed against the new kernel. The upgrade
-  rule ([decision 0018](/decisions/0018-upgrades-around-compiles.md)) upgrades the
-  kernel without the installed packages built for it; upgrading every outdated installed
-  package along with `KERNEL` is a candidate. Not decided by the user.
 - **GitHub releases:** only `mennotex-2026-50cd1119c` (Latest) and `mennotex-2026-675989434`
   (rollback) remain; older ones were deleted with their tags kept (the user, 2026-10-08).
 - **Previous release (2026-10-08):** `mennotex-2026-675989434` (run 37794123819,
